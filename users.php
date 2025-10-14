@@ -10,10 +10,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_user'])) {
     $username = trim($_POST['username']);
     $password = $_POST['password'];
     $fullname = trim($_POST['fullname']);
+    $email = trim($_POST['email']);
+    $mobile = trim($_POST['mobile']);
     $role = $_POST['role'];
     
     if (empty($username) || empty($password) || empty($fullname)) {
-        $error = 'تکایە هەموو خانەکان پڕبکەرەوە';
+        $error = 'تکایە خانە پێویستەکان پڕبکەرەوە';
     } elseif (strlen($password) < 6) {
         $error = 'وشەی نهێنی دەبێت لانیکەم ٦ پیت بێت';
     } else {
@@ -26,8 +28,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['add_user'])) {
             $error = 'ئەم ناوی بەکارهێنەرە پێشتر بەکارهاتووە';
         } else {
             $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
-            $stmt = $conn->prepare("INSERT INTO users (username, password, fullname, role) VALUES (?, ?, ?, ?)");
-            $stmt->bind_param("ssss", $username, $hashedPassword, $fullname, $role);
+            
+            // Set NULL for empty email/mobile
+            $emailValue = !empty($email) ? $email : null;
+            $mobileValue = !empty($mobile) ? $mobile : null;
+            
+            $stmt = $conn->prepare("INSERT INTO users (username, password, fullname, email, mobile, role) VALUES (?, ?, ?, ?, ?, ?)");
+            $stmt->bind_param("ssssss", $username, $hashedPassword, $fullname, $emailValue, $mobileValue, $role);
             
             if ($stmt->execute()) {
                 $message = 'بەکارهێنەر بەسەرکەوتوویی زیادکرا';
@@ -199,6 +206,18 @@ $result = $conn->query("SELECT * FROM users ORDER BY id ASC");
                             </select>
                         </div>
                     </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">ئیمەیڵ</label>
+                            <input type="email" name="email" class="form-control" placeholder="example@domain.com">
+                            <small class="text-muted">ئارەزوومەندانە</small>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">ژمارەی مۆبایل</label>
+                            <input type="tel" name="mobile" class="form-control" placeholder="07501234567">
+                            <small class="text-muted">ئارەزوومەندانە</small>
+                        </div>
+                    </div>
                     <button type="submit" name="add_user" class="btn btn-primary">
                         <i class="bi bi-plus-circle"></i> زیادکردنی بەکارهێنەر
                     </button>
@@ -219,6 +238,8 @@ $result = $conn->query("SELECT * FROM users ORDER BY id ASC");
                                 <th>ID</th>
                                 <th>ناوی بەکارهێنەر</th>
                                 <th>ناوی تەواو</th>
+                                <th>ئیمەیڵ</th>
+                                <th>مۆبایل</th>
                                 <th>ڕۆڵ</th>
                                 <th>بەرواری دروستکردن</th>
                                 <th>کردار</th>
@@ -235,6 +256,22 @@ $result = $conn->query("SELECT * FROM users ORDER BY id ASC");
                                         <?php endif; ?>
                                     </td>
                                     <td><?php echo htmlspecialchars($user['fullname']); ?></td>
+                                    <td>
+                                        <?php if (!empty($user['email'])): ?>
+                                            <a href="mailto:<?php echo htmlspecialchars($user['email']); ?>">
+                                                <i class="bi bi-envelope"></i> <?php echo htmlspecialchars($user['email']); ?>
+                                            </a>
+                                        <?php else: ?>
+                                            <span class="text-muted">-</span>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td>
+                                        <?php if (!empty($user['mobile'])): ?>
+                                            <i class="bi bi-phone"></i> <?php echo htmlspecialchars($user['mobile']); ?>
+                                        <?php else: ?>
+                                            <span class="text-muted">-</span>
+                                        <?php endif; ?>
+                                    </td>
                                     <td>
                                         <?php if ($user['role'] === 'admin'): ?>
                                             <span class="badge badge-admin">بەڕێوەبەر</span>
